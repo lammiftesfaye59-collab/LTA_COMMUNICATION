@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="om"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b62"><meta name="description" content="Mana barnootaa keessatti zil sagantaa yeroo murtaa'e irratti bilbilu."><meta name="description" content="LTA Digital Bell - school bell schedule"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><title>LTA Digital Bell</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#f2f6fa;color:#172b3a}.wrap{max-width:650px;margin:auto;padding:16px}.hero{background:linear-gradient(135deg,#123b62,#1875a8);color:white;border-radius:18px;padding:20px}.hero h1{margin:0 0 6px;font-size:25px}.card{background:#fff;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 2px 10px #0001}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;background:#1673a5;color:white}.btn.secondary{background:#e4edf4;color:#123b62}.btn.red{background:#b42332;color:white}.time{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid #e7edf2;font-size:18px}.time:last-child{border-bottom:0}input[type=time]{font-size:17px;padding:8px;border:1px solid #ccd8e2;border-radius:9px}label{font-weight:600}.days label{font-weight:500;background:#edf3f8;padding:7px 10px;border-radius:9px}.status{font-weight:700;color:#157346}.hint{font-size:13px;color:#536777;line-height:1.45}.bell{font-size:40px;text-align:center}.del{border:0;background:#fbe9ec;color:#b42332;border-radius:8px;padding:6px 10px}
+</style></head><body><div class="wrap">
+<div class="hero"><h1>🔔 LTA Digital Bell</h1><div>Mana barnootaa — Zil sagantaa</div><div id="clock" style="font-size:26px;font-weight:700;margin-top:12px">--:--:--</div></div>
+<div class="card"><div class="row"><button class="btn" id="start">▶ Start</button><button class="btn red" id="stop">■ Stop</button><button class="btn secondary" id="test">🔊 Test Bell</button></div><p id="status" class="status">Stopped</p><p class="hint">Chrome tab appii kana banaa fi screen hin lock goonee tursiisuun alarm akka sirriitti hojjetu gargaara. Browser cufamee/background keessatti alarm hin mirkanaa'u.</div>
+<div class="card"><h3>⏰ Yeroo zil</h3><div id="times"></div><div class="row" style="margin-top:12px"><input type="time" id="newtime" value="08:00"><button class="btn secondary" id="add">+ Yeroo dabali</button></div></div>
+<div class="card"><h3>📅 Guyyaa hojii</h3><div class="row days" id="days"></div><p class="hint">Guyyaa filataman irratti yeroo zil bilbila.</p></div>
+<div class="card"><p class="hint">App kana Home Screen irratti dabaluuf Chrome menu ⋮ → Install app ykn Add to Home screen filadhu. Browser permission audio yeroo Test Bell jalqabaa gaafachuu danda'a.</p></div>
+</div>
+<script>
+const defaultTimes=["02:30","03:10","03:50","04:30","05:30","06:10","06:50","07:50","08:30","09:10"];
+let times=JSON.parse(localStorage.getItem('lta_times')||'null')||defaultTimes;
+let days=JSON.parse(localStorage.getItem('lta_days')||'null')||[1,2,3,4,5];
+let running=false, firedKey="", audioCtx=null;
+const dayNames=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function save(){localStorage.setItem('lta_times',JSON.stringify(times));localStorage.setItem('lta_days',JSON.stringify(days))}
+function renderTimes(){let el=document.getElementById('times');el.innerHTML='';times.slice().sort().forEach(t=>{let d=document.createElement('div');d.className='time';d.innerHTML=`<span>🔔 ${t}</span><button class="del" aria-label="Delete">Haqu</button>`;d.querySelector('button').onclick=()=>{times=times.filter(x=>x!==t);save();renderTimes()};el.append(d)})}
+function renderDays(){let el=document.getElementById('days');el.innerHTML='';dayNames.forEach((n,i)=>{let l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${days.includes(i)?'checked':''}> ${n}`;l.querySelector('input').onchange=e=>{days=e.target.checked?[...days,i]:days.filter(x=>x!==i);save()};el.append(l)})}
+function bell(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();for(let j=0;j<4;j++){let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=j%2?880:660;gain.gain.setValueAtTime(.001,audioCtx.currentTime+j*.42);gain.gain.exponentialRampToValueAtTime(.28,audioCtx.currentTime+j*.42+.03);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+j*.42+.34);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(audioCtx.currentTime+j*.42);osc.stop(audioCtx.currentTime+j*.42+.36)}}catch(e){alert("Sagalee hin banamne. Test Bell tuqi, audio permission kenni.")}}
+function tick(){let now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString();if(running&&days.includes(now.getDay())){let hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0'),key=now.toDateString()+hh+mm;if(times.includes(hh+':'+mm)&&firedKey!==key){firedKey=key;bell()}}}
+document.getElementById('start').onclick=()=>{running=true;document.getElementById('status').textContent='Running — sagantaa eegaa jira';tick();bell()};
+document.getElementById('stop').onclick=()=>{running=false;document.getElementById('status').textContent='Stopped'};
+document.getElementById('test').onclick=bell;
+document.getElementById('add').onclick=()=>{let t=document.getElementById('newtime').value;if(t&&!times.includes(t)){times.push(t);save();renderTimes()}};
+renderTimes();renderDays();tick();setInterval(tick,1000);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+</script></body></html>
